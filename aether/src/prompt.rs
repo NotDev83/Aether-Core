@@ -357,6 +357,14 @@ mod tests {
     }
 
     #[test]
+    fn gool_names_select_the_new_wireguard_over_masque_mode() {
+        for name in ["gool", "GOOL", "wg-over-masque"] {
+            assert_eq!(Protocol::parse(name), Protocol::WarpInWarp, "{name}");
+        }
+        assert_eq!(Protocol::WarpInWarp.label(), "WARP-in-WARP (gool)");
+    }
+
+    #[test]
     fn pinned_hops_pick_their_two_hop_mode_and_nothing_pinned_asks() {
         let empty = settings(&[]);
         assert_eq!(
