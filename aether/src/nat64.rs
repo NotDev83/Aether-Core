@@ -201,3 +201,24 @@ fn order(
     }
     prefixes
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn supported_country_codes_match_the_regions_exposed_by_notdev() {
+        let parsed = parse("NL,GB,FI,US").expect("supported GoL NAT64 regions");
+        let Setting::Prefixes(prefixes) = parsed else {
+            panic!("country selection must resolve to explicit prefixes");
+        };
+        assert_eq!(prefixes.len(), 5);
+        assert!(parse("XX").is_err());
+    }
+
+    #[test]
+    fn automatic_and_disabled_nat64_settings_are_distinct() {
+        assert_eq!(parse("auto").expect("auto"), Setting::Auto);
+        assert_eq!(parse("off").expect("off"), Setting::Off);
+    }
+}
