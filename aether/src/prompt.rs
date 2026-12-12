@@ -271,7 +271,8 @@ impl Protocol {
         match self {
             Protocol::Masque => "MASQUE",
             Protocol::WireGuard => "WireGuard",
-            Protocol::WarpInWarp => "WARP-in-WARP (gool)",
+            Protocol::WarpInWarp if !crate::modes::gool::gool_classic() => "GoL over MASQUE",
+            Protocol::WarpInWarp => "GoL Classic",
             Protocol::MasqueInMasque => "MASQUE-in-MASQUE",
         }
     }
@@ -361,7 +362,6 @@ mod tests {
         for name in ["gool", "GOOL", "wg-over-masque"] {
             assert_eq!(Protocol::parse(name), Protocol::WarpInWarp, "{name}");
         }
-        assert_eq!(Protocol::WarpInWarp.label(), "WARP-in-WARP (gool)");
     }
 
     #[test]
