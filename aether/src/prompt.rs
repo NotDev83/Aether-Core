@@ -261,7 +261,7 @@ impl Protocol {
     pub(crate) fn parse(s: &str) -> Protocol {
         match s.trim().to_lowercase().as_str() {
             "wg" | "wireguard" | "warp" => Protocol::WireGuard,
-            "gool" | "wiw" | "warp-in-warp" | "warpinwarp" => Protocol::WarpInWarp,
+            "gool" | "wiw" | "warp-in-warp" | "warpinwarp" | "wg-over-masque" | "gool-over-masque" => Protocol::WarpInWarp,
             "mim" | "m2" | "masque-in-masque" | "masqueinmasque" => Protocol::MasqueInMasque,
             _ => Protocol::Masque,
         }
@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn gool_names_select_the_new_wireguard_over_masque_mode() {
-        for name in ["gool", "GOOL", "wg-over-masque"] {
+        for name in ["gool", "GOOL", "wg-over-masque", "gool-over-masque"] {
             assert_eq!(Protocol::parse(name), Protocol::WarpInWarp, "{name}");
         }
     }
