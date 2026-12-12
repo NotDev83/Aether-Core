@@ -119,7 +119,7 @@ pub(crate) async fn select_protocol(base: &str) -> Protocol {
 
         let answer = prompt_line(&format!(
             "\nProtocol:\n  [1] MASQUE (modern, QUIC/H3, default)\n  \
-             [2] WireGuard (classic, faster)\n  [3] WARP-in-WARP / gool\n  \
+             [2] WireGuard (classic, faster)\n  [3] GOOL (WireGuard over MASQUE)\n  \
              [4] MASQUE-in-MASQUE (two masque hops, for a different exit address)\n\
              {extra}{zero_trust}Choose [1-{last}] (default 1): "
         ))
@@ -271,8 +271,8 @@ impl Protocol {
         match self {
             Protocol::Masque => "MASQUE",
             Protocol::WireGuard => "WireGuard",
-            Protocol::WarpInWarp if !crate::modes::gool::gool_classic() => "GoL over MASQUE",
-            Protocol::WarpInWarp => "GoL Classic",
+            Protocol::WarpInWarp if !crate::modes::gool::gool_classic() => "GOOL over MASQUE",
+            Protocol::WarpInWarp => "GOOL Classic",
             Protocol::MasqueInMasque => "MASQUE-in-MASQUE",
         }
     }
