@@ -152,10 +152,10 @@ pub(crate) async fn select_protocol(base: &str) -> Protocol {
 
 async fn select_gool() -> Protocol {
     let answer = prompt_line(
-        "\nWhich gool?\n  \
-         [1] gool over masque: wireguard carried inside a masque tunnel, for a foreign exit \
+        "\nWhich GOOL?\n  \
+         [1] GOOL over MASQUE: WireGuard carried inside a MASQUE tunnel, for a foreign exit \
          address (default)\n  \
-         [2] classic gool: wireguard carried inside wireguard, a plain warp exit\n\
+         [2] GOOL Classic: WireGuard carried inside WireGuard, a plain WARP exit\n\
          Choose [1-2] (default 1): ",
     )
     .await;
