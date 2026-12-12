@@ -353,7 +353,7 @@ impl RegisterSet {
                 wireguard: true,
                 ..none
             }),
-            "gool" | "wg-over-masque" => Ok(RegisterSet {
+            "gool" | "wg-over-masque" | "gool-over-masque" => Ok(RegisterSet {
                 masque: true,
                 gool: true,
                 ..none
@@ -528,7 +528,7 @@ mod tests {
         assert!(wireguard.wireguard && !wireguard.wireguard_inner);
         assert!(!wireguard.masque && !wireguard.masque_inner && !wireguard.gool);
 
-        for word in ["gool", "GOOL", "wg-over-masque"] {
+        for word in ["gool", "GOOL", "wg-over-masque", "gool-over-masque"] {
             let gool = RegisterSet::parse(word).expect(word);
             assert!(gool.masque && gool.gool, "{word}");
             assert!(
