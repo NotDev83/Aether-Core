@@ -1,0 +1,155 @@
+name: Publish NotDev Aether Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-notdev-aether-v2.5.0
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: v2.5.0
+  SOURCE_COMMIT: a6b0f04dc02e50efd81e36ed54e674a6fc7f3220
+  RUST_TARGET: x86_64-pc-windows-msvc
+  ARCHIVE: aether-windows-x86_64.zip
+
+jobs:
+  build:
+    name: Build Windows x64 Aether
+    runs-on: windows-latest
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+
+      - name: Verify source commit
+        shell: pwsh
+        run: |
+          $actual = git rev-parse HEAD
+          if ($actual -ne $env:SOURCE_COMMIT) {
+            throw "Unexpected source commit: $actual"
+          }
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.RUST_TARGET }}
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - name: Install CMake and Ninja
+        uses: lukka/get-cmake@latest
+
+      - name: Install NASM
+        uses: ilammy/setup-nasm@v1
+
+      - name: Build pluggable transports
+        shell: bash
+        working-directory: aether
+        run: bash ../pt-build.sh windows amd64 "$PWD/pt" "" "$PWD/LICENSES"
+
+      - name: Build Psiphon
+        shell: bash
+        working-directory: aether
+        run: bash ../psiphon-build.sh windows amd64 "$PWD/pt" "" "$PWD/LICENSES"
+
+      - name: Build Aether
+        working-directory: aether
+        run: cargo build --release --features tor --target ${{ env.RUST_TARGET }}
+
+      - name: Collect licenses
+        shell: pwsh
+        working-directory: aether
+        run: |
+          Copy-Item ../LICENSE LICENSES/aether-LICENSE.txt
+          python ../third-party-notices.py --target $env:RUST_TARGET --features tor --output LICENSES/THIRD-PARTY-NOTICES.txt
+
+      - name: Package Windows x64 archive
+        shell: pwsh
+        working-directory: aether
+        run: |
+          $releaseDir = "target/$env:RUST_TARGET/release"
+          Copy-Item -Recurse -Force pt "$releaseDir/pt"
+          Copy-Item -Recurse -Force LICENSES "$releaseDir/LICENSES"
+          Compress-Archive -Path "$releaseDir/aether.exe","$releaseDir/pt","$releaseDir/LICENSES","run-aether.bat" -DestinationPath $env:ARCHIVE
+
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        working-directory: aether
+        run: |
+          $hash = (Get-FileHash $env:ARCHIVE -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $env:ARCHIVE" | Set-Content "$env:ARCHIVE.sha256" -Encoding ascii
+          "SHA256  $hash  $env:ARCHIVE" | Set-Content SHA256SUMS.txt -Encoding ascii
+          Get-Content SHA256SUMS.txt
+
+      - name: Upload release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-windows-x64-release
+          path: |
+            aether/aether-windows-x86_64.zip
+            aether/aether-windows-x86_64.zip.sha256
+            aether/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Create tag and publish release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows x64 release files
+        uses: actions/download-artifact@v4
+        with:
+          name: aether-windows-x64-release
+          path: dist
+
+      - name: Create or verify lightweight tag
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const tag = process.env.RELEASE_TAG;
+            const sha = process.env.SOURCE_COMMIT;
+            const { owner, repo } = context.repo;
+            try {
+              const existing = await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
+              if (existing.data.object.type !== "commit" || existing.data.object.sha !== sha) {
+                core.setFailed(`Tag ${tag} already exists but does not point directly to ${sha}.`);
+                return;
+              }
+              core.info(`Verified existing lightweight tag ${tag} -> ${sha}`);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              await github.rest.git.createRef({ owner, repo, ref: `refs/tags/${tag}`, sha });
+              core.info(`Created lightweight tag ${tag} -> ${sha}`);
+            }
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ env.SOURCE_COMMIT }}
+          name: Aether Core v2.5.0 — NotDev
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          files: |
+            dist/aether-windows-x86_64.zip
+            dist/aether-windows-x86_64.zip.sha256
+            dist/SHA256SUMS.txt
+          body: |
+            NotDev Aether Core v2.5.0 Windows x64 release.
+
+            Source commit: ${{ env.SOURCE_COMMIT }}
+
+            Includes the Aether executable, pluggable transports, and license notices.
+            The Windows x64 archive is SHA-256 verified by the NotDev VPN installer.
