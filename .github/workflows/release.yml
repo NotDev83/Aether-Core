@@ -39,27 +39,11 @@ jobs:
   # ------------------------------------------------------------------
   desktop:
     name: Build ${{ matrix.archive }}
-    if: ${{ github.event_name != 'workflow_dispatch' || (matrix.os == 'windows-latest' && startsWith(inputs.tag, 'v')) }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            goos: darwin
-            goarch: arm64
-            archive: aether-macos-arm64.tar.gz
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            goos: darwin
-            goarch: amd64
-            archive: aether-macos-x86_64.tar.gz
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            goos: windows
-            goarch: amd64
-            archive: aether-windows-x86_64.zip
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[{"os":"windows-latest","target":"x86_64-pc-windows-msvc","goos":"windows","goarch":"amd64","archive":"aether-windows-x86_64.zip"}]' || '[{"os":"macos-latest","target":"aarch64-apple-darwin","goos":"darwin","goarch":"arm64","archive":"aether-macos-arm64.tar.gz"},{"os":"macos-latest","target":"x86_64-apple-darwin","goos":"darwin","goarch":"amd64","archive":"aether-macos-x86_64.tar.gz"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","goos":"windows","goarch":"amd64","archive":"aether-windows-x86_64.zip"}]') }}
     defaults:
       run:
         working-directory: aether
