@@ -24,7 +24,7 @@ jobs:
       - name: Checkout reviewed source
         uses: actions/checkout@v4
         with:
-          ref: ${{ env.SOURCE_COMMIT }}
+          ref: a6b0f04dc02e50efd81e36ed54e674a6fc7f3220
           persist-credentials: false
 
       - name: Verify source commit
@@ -38,7 +38,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ env.RUST_TARGET }}
+          targets: x86_64-pc-windows-msvc
 
       - name: Install Go
         uses: actions/setup-go@v5
@@ -63,7 +63,7 @@ jobs:
 
       - name: Build Aether
         working-directory: aether
-        run: cargo build --release --features tor --target ${{ env.RUST_TARGET }}
+        run: cargo build --release --features tor --target x86_64-pc-windows-msvc
 
       - name: Collect licenses
         shell: pwsh
@@ -135,8 +135,8 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          target_commitish: ${{ env.SOURCE_COMMIT }}
+          tag_name: v2.5.0
+          target_commitish: a6b0f04dc02e50efd81e36ed54e674a6fc7f3220
           name: Aether Core v2.5.0 — NotDev
           draft: false
           prerelease: false
