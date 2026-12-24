@@ -33,9 +33,9 @@ Unlike traditional VPN clients, Aether is built for environments where Deep Pack
 - Linux, Windows, macOS and Android (Termux)
 
 
-## NotDev Edition — Changes for Aether Core 2.5.2
+## NotDev Edition — Changes for Aether Core 2.5.5
 
-This repository maintains the Aether Core 2.5.2 source used by [NotDev VPN](https://github.com/NotDev83/NotDev-VPN). The following integration and compatibility work was added for the NotDev edition:
+This repository maintains the Aether Core 2.5.5 source used by [NotDev VPN](https://github.com/NotDev83/NotDev-VPN). The following integration and compatibility work was added for the NotDev edition:
 
 - **GOOL (WireGuard over MASQUE):** the `--gool` mode carries the WireGuard hop inside a MASQUE tunnel and can route that hop through a public NAT64 endpoint.
 - **NAT64 exit selection:** GOOL supports choosing a NAT64 region, allowing the resulting exit location to follow the selected public NAT64 endpoint. The direct-dial option remains available with `--nat64 off`.
