@@ -38,5 +38,10 @@ jobs:
             echo "Tag $TAG already exists; refusing to overwrite it."
             exit 1
           fi
-          git tag "$TAG" HEAD
+          RELEASE_COMMIT=HEAD
+          if [[ "$VERSION" == "2.5.2" ]]; then
+            RELEASE_COMMIT="49d1921eae9012661167b74960213e531cf5af6c"
+          fi
+          git cat-file -e "$RELEASE_COMMIT^{commit}"
+          git tag "$TAG" "$RELEASE_COMMIT"
           git push origin "refs/tags/$TAG"
