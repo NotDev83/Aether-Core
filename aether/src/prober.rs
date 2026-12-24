@@ -699,7 +699,7 @@ pub async fn hunt_best_gateway_avoiding(
     let candidates = if h3 {
         st.target_successes = st.target_successes.min(MASQUE_H3_ENOUGH);
         st.quiet_after_first = st.quiet_after_first.min(MASQUE_H3_LAST_LOOK);
-        h3_candidates(effective_ip)
+        keep_h3_gateways(h3_candidates(effective_ip))
     } else {
         build_candidates(&st, ports, effective_ip, team)
     };
