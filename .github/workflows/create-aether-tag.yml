@@ -6,7 +6,7 @@ on:
       version:
         description: "Semantic version without the v prefix"
         required: true
-        default: "2.5.2"
+        default: "2.5.5"
         type: string
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
             exit 1
           fi
           RELEASE_COMMIT=HEAD
-          if [[ "$VERSION" == "2.5.2" ]]; then
+          if [[ "$VERSION" == "2.5.5" ]]; then
             RELEASE_COMMIT="49d1921eae9012661167b74960213e531cf5af6c"
           fi
           git cat-file -e "$RELEASE_COMMIT^{commit}"
