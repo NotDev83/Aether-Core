@@ -362,7 +362,7 @@ pub const MASQUE_VERIFIED_GATEWAYS: &[&str] = &[
 
 const MASQUE_H3_SPARES: usize = 64;
 
-const MASQUE_H3_ENOUGH: usize = 2;
+const MASQUE_H3_ENOUGH: usize = 3;
 
 const MASQUE_H3_LAST_LOOK: Duration = Duration::from_secs(1);
 
@@ -549,10 +549,10 @@ impl ScanMode {
                 sample_per_cidr: 48,
             },
             ScanMode::Ironclad => Strategy {
-                concurrency: 4,
-                per_probe_timeout: Duration::from_millis(15000),
-                overall_deadline: Duration::from_secs(180),
-                quiet_after_first: Duration::from_secs(15),
+                concurrency: 16,
+                per_probe_timeout: Duration::from_millis(6000),
+                overall_deadline: Duration::from_secs(120),
+                quiet_after_first: Duration::from_secs(5),
                 target_successes: 3,
                 early_exit_first: false,
                 full_subnet: false,
@@ -1193,6 +1193,16 @@ fn sample_cidr_v6(cidr: &str, n: usize, v4_cidrs: &[&str]) -> Vec<Ipv6Addr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ironclad_uses_fast_data_plane_profile_with_three_results() {
+        let strategy = ScanMode::Ironclad.strategy();
+        assert_eq!(strategy.concurrency, 16);
+        assert_eq!(strategy.per_probe_timeout, Duration::from_secs(6));
+        assert_eq!(strategy.overall_deadline, Duration::from_secs(120));
+        assert_eq!(strategy.target_successes, 3);
+        assert_eq!(MASQUE_H3_ENOUGH, 3);
+    }
 
     #[test]
     fn a_gateway_left_out_is_probed_on_no_port() {

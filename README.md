@@ -33,16 +33,17 @@ Unlike traditional VPN clients, Aether is built for environments where Deep Pack
 - Linux, Windows, macOS and Android (Termux)
 
 
-## NotDev Edition — Changes for Aether Core 2.5.0
+## NotDev Edition — Changes for Aether Core 2.5.2
 
-This repository maintains the Aether Core 2.5.0 source used by [NotDev VPN](https://github.com/NotDev83/NotDev-VPN). The following integration and compatibility work was added for the NotDev edition:
+This repository maintains the Aether Core 2.5.2 source used by [NotDev VPN](https://github.com/NotDev83/NotDev-VPN). The following integration and compatibility work was added for the NotDev edition:
 
 - **GOOL (WireGuard over MASQUE):** the `--gool` mode carries the WireGuard hop inside a MASQUE tunnel and can route that hop through a public NAT64 endpoint.
 - **NAT64 exit selection:** GOOL supports choosing a NAT64 region, allowing the resulting exit location to follow the selected public NAT64 endpoint. The direct-dial option remains available with `--nat64 off`.
 - **Explicit protocol aliases:** protocol selection and registration accept the `wg-over-masque` and `gool-over-masque` names, including the GoL-over-MASQUE registration spelling.
 - **Clear separation from legacy mode:** the newer WireGuard-over-MASQUE mode uses `--gool`; the older nested-WireGuard implementation remains available as `--gool-classic`. Their labels are kept distinct to avoid selecting the wrong transport.
 - **Consistent terminology:** interactive protocol prompts and GOOL labels use consistent GOOL capitalization.
-- **Regression coverage:** tests cover the supported GOOL protocol aliases and NAT64 region choices. The NotDev edition also runs automated validation for its core changes.
+- **Ironclad MASQUE scanning:** up to 16 concurrent probes (bounded by the device performance tier), 6 seconds per probe, a 120-second scan budget, and three data-plane-verified gateways.
+- **Regression coverage:** tests cover the supported GOOL protocol aliases, NAT64 region choices, and the Ironclad scan profile. The NotDev edition also runs automated validation for its core changes.
 
 ### GOOL quick start
 

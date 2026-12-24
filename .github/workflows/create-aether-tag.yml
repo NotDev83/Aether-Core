@@ -2,30 +2,41 @@ name: Create Aether Tag
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version without the v prefix"
+        required: true
+        default: "2.5.2"
+        type: string
 
 permissions:
   contents: write
 
 jobs:
   create-tag:
-    name: Create v2.5.0 tag
+    name: Create Aether version tag
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout target commit
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
-          ref: a6b0f04dc02e50efd81e36ed54e674a6fc7f3220
+          ref: main
           fetch-depth: 0
 
       - name: Create and push tag
         shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-
-          if git ls-remote --tags origin 'refs/tags/v2.5.0' | grep -q .; then
-            echo "Tag v2.5.0 already exists; refusing to overwrite it."
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid semantic version: $VERSION" >&2
             exit 1
           fi
-
-          git tag v2.5.0 a6b0f04dc02e50efd81e36ed54e674a6fc7f3220
-          git push origin refs/tags/v2.5.0
+          TAG="v$VERSION"
+          if git ls-remote --tags origin "refs/tags/$TAG" | grep -q .; then
+            echo "Tag $TAG already exists; refusing to overwrite it."
+            exit 1
+          fi
+          git tag "$TAG" HEAD
+          git push origin "refs/tags/$TAG"

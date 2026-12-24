@@ -4,12 +4,13 @@ on:
   push:
     tags:
       - "v*"
+      - "!v2.5.2"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to build and publish (for example: v2.5.0)"
+        description: "Tag to build and publish (for example: v2.5.2)"
         required: true
-        default: "v2.5.0"
+        default: "v2.5.2"
         type: string
 
 permissions:
@@ -618,7 +619,7 @@ jobs:
   # blocks shipping the ones that succeeded.
   # ------------------------------------------------------------------
   release:
-    name: Draft release
+    name: Publish release
     needs: [desktop, linux, linux-armv7, linux-armv7-musl, linux-musl, android]
     runs-on: ubuntu-latest
     permissions:
@@ -643,11 +644,11 @@ jobs:
           echo "----- SHA256SUMS.txt -----"
           cat SHA256SUMS.txt
 
-      - name: Draft GitHub release
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
-          draft: true
+          draft: ${{ github.event_name != 'workflow_dispatch' }}
           prerelease: false
           fail_on_unmatched_files: false
           files: dist/**/*
