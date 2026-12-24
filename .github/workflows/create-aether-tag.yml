@@ -40,7 +40,7 @@ jobs:
           fi
           RELEASE_COMMIT=HEAD
           if [[ "$VERSION" == "2.5.5" ]]; then
-            RELEASE_COMMIT="49d1921eae9012661167b74960213e531cf5af6c"
+            RELEASE_COMMIT="fa7a66e69b83969fb85f2db54dda1db1dac76673"
           fi
           git cat-file -e "$RELEASE_COMMIT^{commit}"
           git tag "$TAG" "$RELEASE_COMMIT"
