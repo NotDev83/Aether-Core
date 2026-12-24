@@ -360,11 +360,26 @@ pub const MASQUE_VERIFIED_GATEWAYS: &[&str] = &[
     "162.159.199.1",
 ];
 
+/// Dedicated HTTP/3 gateway set copied from the working Patt scanner strategy.
+/// Keep this separate from the HTTP/2 candidate pool: H3 uses a small known-good
+/// gateway set and probes every configured H3 port in priority order.
+pub const MASQUE_H3_GATEWAYS_V4: &[&str] = &[
+    "162.159.198.2",
+    "162.159.199.1",
+    "162.159.198.1",
+    "162.159.199.2",
+];
+
+pub const MASQUE_H3_GATEWAYS_V6: &[&str] = &[
+    "2606:4700:103::1",
+    "2606:4700:103::2",
+];
+
+pub const MASQUE_H3_PORTS: &[u16] = &[8095, 1701, 4500, 4443, 8443, 500, 443];
+
 const MASQUE_H3_SPARES: usize = 64;
-
 const MASQUE_H3_ENOUGH: usize = 3;
-
-const MASQUE_H3_LAST_LOOK: Duration = Duration::from_secs(1);
+const MASQUE_H3_LAST_LOOK: Duration = Duration::from_secs(5);
 
 pub const MASQUE_ALT_PORTS: &[u16] = &[1701, 8095, 500, 4500];
 
@@ -679,12 +694,15 @@ pub async fn hunt_best_gateway_avoiding(
         }
     }
     let team = zero_trust_mode();
-    let mut candidates = build_candidates(&st, &probe.ports, effective_ip, team);
-    if !team && !crate::masque_h2::enabled() {
-        candidates = keep_h3_gateways(candidates);
+    let h3 = !team && !crate::masque_h2::enabled();
+    let ports: &[u16] = if h3 { MASQUE_H3_PORTS } else { &probe.ports };
+    let candidates = if h3 {
         st.target_successes = st.target_successes.min(MASQUE_H3_ENOUGH);
         st.quiet_after_first = st.quiet_after_first.min(MASQUE_H3_LAST_LOOK);
-    }
+        h3_candidates(effective_ip)
+    } else {
+        build_candidates(&st, ports, effective_ip, team)
+    };
     let candidates = leave_out(candidates, avoid);
     if !avoid.is_empty() {
         log::info!(
@@ -698,7 +716,7 @@ pub async fn hunt_best_gateway_avoiding(
         mode.label(),
         effective_ip.label(),
         candidates.len(),
-        probe.ports,
+        ports,
         st.concurrency,
         st.per_probe_timeout,
         st.overall_deadline,
@@ -984,6 +1002,27 @@ fn across_ports(candidates: Vec<(IpAddr, u16)>) -> Vec<(IpAddr, u16)> {
     spread
 }
 
+/// Build the HTTP/3 probe order: all configured H3 gateways for the first port,
+/// then the same gateways for each subsequent port. This avoids broad random subnet
+/// candidates that previously diluted the scan with endpoints not used by Patt's H3 path.
+fn h3_candidates(ip: IpScan) -> Vec<(IpAddr, u16)> {
+    let mut gateways: Vec<&str> = Vec::new();
+    if ip.want_v4() {
+        gateways.extend(MASQUE_H3_GATEWAYS_V4);
+    }
+    if ip.want_v6() {
+        gateways.extend(MASQUE_H3_GATEWAYS_V6);
+    }
+    let gateways: Vec<IpAddr> = gateways
+        .iter()
+        .filter_map(|gateway| gateway.parse().ok())
+        .collect();
+    MASQUE_H3_PORTS
+        .iter()
+        .flat_map(|&port| gateways.iter().map(move |&gateway| (gateway, port)))
+        .collect()
+}
+
 fn build_candidates(st: &Strategy, ports: &[u16], ip: IpScan, team: bool) -> Vec<(IpAddr, u16)> {
     let primary = ports.first().copied().unwrap_or(443);
     let mut out: Vec<(IpAddr, u16)> = Vec::new();
@@ -1202,6 +1241,35 @@ mod tests {
         assert_eq!(strategy.overall_deadline, Duration::from_secs(120));
         assert_eq!(strategy.target_successes, 3);
         assert_eq!(MASQUE_H3_ENOUGH, 3);
+    }
+
+    #[test]
+    fn h3_candidates_use_dedicated_gateway_and_port_order_for_ipv4_and_ipv6() {
+        let v4 = h3_candidates(IpScan::V4);
+        let gateways: Vec<IpAddr> = MASQUE_H3_GATEWAYS_V4
+            .iter()
+            .map(|gateway| gateway.parse().expect("IPv4 gateway"))
+            .collect();
+        let expected: Vec<(IpAddr, u16)> = MASQUE_H3_PORTS
+            .iter()
+            .flat_map(|port| gateways.iter().map(move |ip| (*ip, *port)))
+            .collect();
+        assert_eq!(v4, expected);
+
+        let v6 = h3_candidates(IpScan::V6);
+        let gateways6: Vec<IpAddr> = MASQUE_H3_GATEWAYS_V6
+            .iter()
+            .map(|gateway| gateway.parse().expect("IPv6 gateway"))
+            .collect();
+        let expected6: Vec<(IpAddr, u16)> = MASQUE_H3_PORTS
+            .iter()
+            .flat_map(|port| gateways6.iter().map(move |ip| (*ip, *port)))
+            .collect();
+        assert_eq!(v6, expected6);
+
+        let dual = h3_candidates(IpScan::Both);
+        assert_eq!(dual.len(), v4.len() + v6.len());
+        assert_eq!(dual.first(), v4.first());
     }
 
     #[test]
