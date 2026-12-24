@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - "v*"
-      - "!v2.5.2"
   workflow_dispatch:
     inputs:
       tag:
@@ -44,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[{"os":"windows-latest","target":"x86_64-pc-windows-msvc","goos":"windows","goarch":"amd64","archive":"aether-windows-x86_64.zip"}]' || '[{"os":"macos-latest","target":"aarch64-apple-darwin","goos":"darwin","goarch":"arm64","archive":"aether-macos-arm64.tar.gz"},{"os":"macos-latest","target":"x86_64-apple-darwin","goos":"darwin","goarch":"amd64","archive":"aether-macos-x86_64.tar.gz"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","goos":"windows","goarch":"amd64","archive":"aether-windows-x86_64.zip"}]') }}
+        include: ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.ref == 'refs/tags/v2.5.2') && '[{"os":"windows-latest","target":"x86_64-pc-windows-msvc","goos":"windows","goarch":"amd64","archive":"aether-windows-x86_64.zip"}]' || '[{"os":"macos-latest","target":"aarch64-apple-darwin","goos":"darwin","goarch":"arm64","archive":"aether-macos-arm64.tar.gz"},{"os":"macos-latest","target":"x86_64-apple-darwin","goos":"darwin","goarch":"amd64","archive":"aether-macos-x86_64.tar.gz"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","goos":"windows","goarch":"amd64","archive":"aether-windows-x86_64.zip"}]') }}
     defaults:
       run:
         working-directory: aether
@@ -123,7 +122,7 @@ jobs:
   # ------------------------------------------------------------------
   linux:
     name: Build ${{ matrix.archive }}
-    if: ${{ github.event_name != 'workflow_dispatch' }}
+    if: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/tags/v2.5.2' }}
     runs-on: ${{ matrix.os }}
     container:
       image: fedora:latest
@@ -203,7 +202,7 @@ jobs:
   # ------------------------------------------------------------------
   linux-armv7:
     name: Build aether-linux-armv7.tar.gz
-    if: ${{ github.event_name != 'workflow_dispatch' }}
+    if: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/tags/v2.5.2' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -294,7 +293,7 @@ jobs:
   # ------------------------------------------------------------------
   linux-armv7-musl:
     name: Build aether-linux-armv7-musl.tar.gz
-    if: ${{ github.event_name != 'workflow_dispatch' }}
+    if: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/tags/v2.5.2' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -388,7 +387,7 @@ jobs:
   # ------------------------------------------------------------------
   linux-musl:
     name: Build ${{ matrix.archive }}
-    if: ${{ github.event_name != 'workflow_dispatch' }}
+    if: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/tags/v2.5.2' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -505,7 +504,7 @@ jobs:
   # ------------------------------------------------------------------
   android:
     name: Build ${{ matrix.archive }}
-    if: ${{ github.event_name != 'workflow_dispatch' }}
+    if: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/tags/v2.5.2' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -648,7 +647,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
-          draft: ${{ github.event_name != 'workflow_dispatch' }}
+          draft: ${{ github.ref != 'refs/tags/v2.5.2' }}
           prerelease: false
           fail_on_unmatched_files: false
           files: dist/**/*
@@ -661,7 +660,7 @@ jobs:
     runs-on: ubuntu-latest
     # Only a release pushes the image: a manual run from a branch is a build check
     # and must not move the "latest" tag.
-    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/tags/v2.5.2' }}
     permissions:
       contents: read
       packages: write
